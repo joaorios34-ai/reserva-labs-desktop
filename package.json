@@ -1,0 +1,12 @@
+{
+  "name": "reserva-labs-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Programa de computador do Reserva Labs (Tauri)",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
