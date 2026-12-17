@@ -22,7 +22,12 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
-      - run: npm install --no-audit --no-fund
+      - name: Conferir se a tag é a versão do programa
+        shell: bash
+        run: |
+          versao=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          [ "v$versao" = "$GITHUB_REF_NAME" ] || { echo "A tag $GITHUB_REF_NAME não bate com a versão $versao do tauri.conf.json"; exit 1; }
+      - run: npm ci --no-audit --no-fund
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

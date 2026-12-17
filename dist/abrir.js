@@ -8,7 +8,7 @@ async function abrir() {
   document.getElementById('abrindo').hidden = false;
   document.getElementById('sem-conexao').hidden = true;
   try {
-    await fetch(`${SITE}/api/config`, { mode: 'no-cors', cache: 'no-store' });
+    await fetch(`${SITE}/api/config`, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(15000) });
     location.replace(`${SITE}/app/`);
   } catch {
     document.getElementById('abrindo').hidden = true;

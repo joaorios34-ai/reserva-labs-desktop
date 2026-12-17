@@ -33,7 +33,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgzODRBMTcyQkY4MzI4QjIKUldTeUtJTy9jcUdFZzZHdjk0d1JHZGxlRVlOcDgxVTBWdDlGQUVUVm5qZHpiUEFGL0hxQ3hIK3EK",
       "endpoints": ["https://github.com/joaorios34-ai/reserva-labs-desktop/releases/latest/download/latest.json"],
-      "windows": { "installMode": "passive" }
+      "windows": { "installMode": "quiet" }
     }
   }
 }

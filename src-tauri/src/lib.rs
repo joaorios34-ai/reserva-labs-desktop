@@ -21,18 +21,27 @@ fn janela(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window("main")
 }
 
+// Ao mostrar, avisa a página para conferir os avisos na hora (app/src/lib/avisos.jsx).
 fn mostrar(app: &AppHandle) {
     if let Some(j) = janela(app) {
         let _ = j.unminimize();
         let _ = j.show();
         let _ = j.set_focus();
+        let _ = j.eval("window.dispatchEvent(new Event('rl-mostrou'))");
     }
 }
 
-// O único comando que a página do site alcança (capabilities/site.json). Se o site fosse invadido,
-// o máximo seria uma notificação falsa: nada de arquivos, programas ou atualização.
+// O único comando que a página do site alcança (capabilities/site.json): nada de arquivos, programas
+// ou atualização. A página chama para todo aviso novo; com a janela à frente não precisa (o aviso já
+// aparece na tela), então só mostra quando ela está escondida ou em segundo plano. A página não sabe
+// disso sozinha: esconder a janela não muda o document.visibilityState do WebView2.
 #[tauri::command]
 fn notificar(app: AppHandle, titulo: String, texto: String) {
+    if let Some(j) = janela(&app) {
+        if j.is_visible().unwrap_or(false) && j.is_focused().unwrap_or(false) {
+            return;
+        }
+    }
     let titulo: String = titulo.chars().take(80).collect();
     let texto: String = texto.chars().take(200).collect();
     #[cfg(windows)]
@@ -94,7 +103,9 @@ fn bandeja(app: &AppHandle) -> tauri::Result<()> {
 }
 
 // A janela começa na tela local "Abrindo…" (dist/index.html), que confere a internet e vai para o
-// site; sem conexão, ela mostra "Sem conexão" com "Tentar de novo". Fora do site, abre no navegador.
+// site; sem conexão, ela mostra "Sem conexão" com "Tentar de novo". Link de fora do site (https,
+// http, mailto) abre no navegador ou no e-mail; qualquer outro esquema é só bloqueado, para uma
+// página comprometida não conseguir abrir programas do Windows (ms-msdt:, search-ms: etc.).
 fn criar_janela(app: &AppHandle, oculto: bool) -> tauri::Result<()> {
     let app2 = app.clone();
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
@@ -105,7 +116,7 @@ fn criar_janela(app: &AppHandle, oculto: bool) -> tauri::Result<()> {
         .on_navigation(move |url| {
             let local = url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost");
             let do_site = url.scheme() == "https" && url.host_str() == Some(SITE);
-            if !local && !do_site {
+            if !local && !do_site && matches!(url.scheme(), "https" | "http" | "mailto") {
                 let _ = app2.opener().open_url(url.as_str(), None::<&str>);
             }
             local || do_site
@@ -114,10 +125,9 @@ fn criar_janela(app: &AppHandle, oculto: bool) -> tauri::Result<()> {
     Ok(())
 }
 
-// Confere atualização da casca 30 s depois de abrir e a cada 6 horas. No Windows o instalador
-// (por usuário, sem pedir administrador) roda sozinho, fecha o programa e abre a versão nova.
-// Limite aceito: depois de atualizar, o programa reabre com a janela à mostra, mesmo se estava na
-// bandeja (acontece só quando sai versão nova da casca, coisa rara).
+// Confere atualização da casca 30 s depois de abrir e a cada 6 horas. No Windows o
+// download_and_install abre o instalador em silêncio (por usuário, sem pedir administrador) e fecha o
+// programa; o instalador reabre a versão nova com os mesmos argumentos (escondido continua escondido).
 fn atualizar(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(30)).await;
@@ -127,9 +137,7 @@ fn atualizar(app: AppHandle) {
                 Err(_) => None,
             };
             if let Some(versao) = nova {
-                if versao.download_and_install(|_, _| {}, || {}).await.is_ok() {
-                    app.restart();
-                }
+                let _ = versao.download_and_install(|_, _| {}, || {}).await;
             }
             tokio::time::sleep(SEIS_HORAS).await;
         }
