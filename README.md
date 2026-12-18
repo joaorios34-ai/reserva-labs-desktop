@@ -24,7 +24,7 @@ Programa para Windows que abre o [Reserva Labs](https://reservaslab049.com.br) n
 ## Publicar uma versão
 
 1. Suba a versão em `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` e `package.json`.
-2. `git tag v1.0.1 && git push --tags`.
+2. No GitHub: **Actions → Publicar versão → Run workflow** (dá pelo celular). Também funciona criando a tag `v1.0.1`.
 3. O GitHub Actions (`.github/workflows/publicar.yml`) gera o instalador, assina a atualização e publica em Releases com o `latest.json`.
 
 A assinatura da atualização usa a chave do Tauri, guardada nos segredos `TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Ela não tem nada a ver com certificado do Windows. **Se a chave se perder, os programas instalados não se atualizam mais** e todo mundo precisa baixar de novo. Guarde uma cópia fora do computador.

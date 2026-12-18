@@ -1,9 +1,11 @@
-# Publica uma versão do programa: suba a versão em src-tauri/tauri.conf.json (e Cargo.toml),
-# crie a tag "v<versão>" e dê push. Sai no Releases o instalador do Windows e o latest.json,
-# que os programas já instalados leem para se atualizar sozinhos.
+# Publica uma versão do programa: suba a versão em src-tauri/tauri.conf.json (e Cargo.toml e
+# package.json) e, no GitHub, Actions > Publicar versão > Run workflow (ou crie a tag "v<versão>").
+# Sai no Releases o instalador do Windows e o latest.json, que os programas já instalados leem
+# para se atualizar sozinhos.
 name: Publicar versão
 
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -23,6 +25,7 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - name: Conferir se a tag é a versão do programa
+        if: github.ref_type == 'tag'
         shell: bash
         run: |
           versao=$(node -p "require('./src-tauri/tauri.conf.json').version")
@@ -34,8 +37,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Reserva Labs ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'Reserva Labs v__VERSION__'
           releaseBody: 'Baixe o arquivo que termina em "-setup.exe" e abra. Na primeira vez o Windows avisa "O Windows protegeu o computador": toque em "Mais informações" e depois em "Executar assim mesmo". Quem já tem o programa recebe esta versão sozinho.'
           releaseDraft: false
           prerelease: false
