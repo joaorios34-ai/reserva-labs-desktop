@@ -1,0 +1,8 @@
+{
+  "identifier": "site",
+  "description": "O site só pode pedir a notificação do Windows (comando notificar). Nada mais.",
+  "windows": ["main"],
+  "local": false,
+  "remote": { "urls": ["https://reservaslab049.com.br/*"] },
+  "permissions": ["allow-notificar"]
+}
